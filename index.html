@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS Wallet</title>
+
+<!-- PWA / iOS Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXUS">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07080f">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%2307080f' rx='112'/%3E%3Cpolygon points='256%2C80 360%2C140 360%2C260 256%2C320 152%2C260 152%2C140' fill='%230d0f1c' stroke='%236c63ff' stroke-width='6'/%3E%3Cpolygon points='256%2C110 336%2C156 336%2C248 256%2C294 176%2C248 176%2C156' fill='none' stroke='%23a78bfa' stroke-width='3' opacity='0.5'/%3E%3Cline x1='196' y1='248' x2='196' y2='172' stroke='%236c63ff' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='196' y1='172' x2='316' y2='248' stroke='%236c63ff' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='316' y1='172' x2='316' y2='248' stroke='%236c63ff' stroke-width='12' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='80' r='8' fill='%23a78bfa'/%3E%3Ccircle cx='256' cy='320' r='8' fill='%23a78bfa'/%3E%3Ccircle cx='152' cy='140' r='6' fill='%2338bdf8'/%3E%3Ccircle cx='360' cy='140' r='6' fill='%2338bdf8'/%3E%3Ccircle cx='152' cy='260' r='6' fill='%2338bdf8'/%3E%3Ccircle cx='360' cy='260' r='6' fill='%2338bdf8'/%3E%3Ctext x='256' y='400' text-anchor='middle' font-size='72' font-weight='800' fill='%23e8eaf6' font-family='Arial Black%2C sans-serif' letter-spacing='6'%3ENEXUS%3C/text%3E%3Ctext x='256' y='435' text-anchor='middle' font-size='22' fill='%234a5080' font-family='monospace' letter-spacing='6'%3EWALLET%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#07080f;--bg2:#0d0f1c;--bg3:#141728;--surface:#1a1e35;--surface2:#222740;
+  --accent:#6c63ff;--accent2:#a78bfa;--accent3:#38bdf8;--green:#22d3a0;--red:#f87171;--amber:#fbbf24;
+  --text:#e8eaf6;--text2:#8b90b8;--text3:#4a5080;--border:rgba(108,99,255,0.15);--border2:rgba(255,255,255,0.06);
+  --r:20px;--r2:14px;--r3:10px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:'Syne',sans-serif;color:var(--text);max-width:430px;margin:0 auto;position:relative;}
+.mono{font-family:'DM Mono',monospace;}
+#app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.page{display:none;flex:1;flex-direction:column;overflow:hidden;animation:fadeIn 0.25s ease;}
+.page.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 16px;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+#navbar{background:var(--bg2);border-top:1px solid var(--border2);padding:10px 0 20px;display:flex;flex-shrink:0;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;cursor:pointer;padding:4px 0;}
+.nav-btn svg{width:22px;height:22px;stroke:var(--text3);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke 0.2s;}
+.nav-btn span{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:0.5px;transition:color 0.2s;}
+.nav-btn.active svg{stroke:var(--accent2);}
+.nav-btn.active span{color:var(--accent2);}
+.page-header{padding:16px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.page-sub{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px;}
+.hero-card{background:linear-gradient(135deg,#1a1e35 0%,#0f1228 100%);border:1px solid var(--border);border-radius:24px;padding:24px;margin:16px 0;position:relative;overflow:hidden;}
+.hero-card::before{content:'';position:absolute;top:-60px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(108,99,255,0.18) 0%,transparent 70%);pointer-events:none;}
+.hero-card::after{content:'';position:absolute;bottom:-40px;left:-20px;width:150px;height:150px;background:radial-gradient(circle,rgba(56,189,248,0.08) 0%,transparent 70%);pointer-events:none;}
+.hero-label{font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.hero-amount{font-size:38px;font-weight:800;letter-spacing:-1.5px;line-height:1;}
+.hero-amount span{font-size:20px;color:var(--text2);font-weight:600;}
+.hero-change{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:12px;font-family:'DM Mono',monospace;background:rgba(34,211,160,0.12);color:var(--green);padding:3px 10px;border-radius:20px;}
+.hero-change.neg{background:rgba(248,113,113,0.12);color:var(--red);}
+.hero-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px;}
+.hero-act-btn{background:rgba(255,255,255,0.05);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:background 0.2s;border:none;}
+.hero-act-btn:active{background:rgba(108,99,255,0.15);}
+.hero-act-btn svg{width:20px;height:20px;stroke:var(--accent2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.hero-act-btn span{font-size:10px;color:var(--text2);font-family:'DM Mono',monospace;}
+.section-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin:20px 0 10px;}
+.coin-item{background:var(--surface);border-radius:var(--r2);padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:background 0.2s;}
+.coin-item:active{background:var(--surface2);}
+.coin-logo{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0;}
+.coin-info{flex:1;min-width:0;}
+.coin-name{font-size:15px;font-weight:700;}
+.coin-ticker{font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:1px;}
+.coin-right{text-align:right;}
+.coin-val{font-size:15px;font-weight:700;font-family:'DM Mono',monospace;}
+.coin-change{font-size:11px;font-family:'DM Mono',monospace;margin-top:2px;}
+.up{color:var(--green);}
+.dn{color:var(--red);}
+.tx-item{background:var(--surface);border-radius:var(--r2);padding:13px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+.tx-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tx-icon svg{width:18px;height:18px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+.tx-info{flex:1;min-width:0;}
+.tx-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-date{font-size:10px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px;}
+.tx-amount{font-size:13px;font-weight:700;font-family:'DM Mono',monospace;text-align:right;flex-shrink:0;}
+.donut-wrap{background:var(--surface);border-radius:var(--r);padding:20px;margin-bottom:8px;display:flex;align-items:center;gap:20px;}
+.donut-legend{display:flex;flex-direction:column;gap:8px;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.settings-section{background:var(--surface);border-radius:var(--r);overflow:hidden;margin-bottom:12px;}
+.settings-row{padding:16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border2);cursor:pointer;transition:background 0.15s;}
+.settings-row:last-child{border-bottom:none;}
+.settings-row:active{background:var(--surface2);}
+.settings-row-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.settings-row-icon svg{width:17px;height:17px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+.settings-row-label{flex:1;font-size:14px;font-weight:600;}
+.settings-row-value{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;}
+.settings-row svg.arrow{width:16px;height:16px;stroke:var(--text3);flex-shrink:0;}
+#sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:none;align-items:flex-end;}
+#sheet-overlay.open{display:flex;animation:overlayIn 0.2s ease;}
+@keyframes overlayIn{from{opacity:0}to{opacity:1}}
+#sheet{background:var(--bg3);border-radius:28px 28px 0 0;width:100%;max-width:430px;margin:0 auto;padding:0 20px 36px;animation:sheetUp 0.3s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:40px;height:4px;background:var(--text3);border-radius:4px;margin:12px auto 20px;}
+.btn-primary{width:100%;background:var(--accent);border:none;border-radius:var(--r2);padding:16px;font-size:15px;font-weight:700;font-family:'Syne',sans-serif;color:#fff;cursor:pointer;transition:opacity 0.2s;margin-top:4px;}
+.btn-primary:active{opacity:0.8;}
+.btn-ghost{width:100%;background:transparent;border:1px solid var(--border2);border-radius:var(--r2);padding:14px;font-size:14px;font-weight:600;font-family:'Syne',sans-serif;color:var(--text2);cursor:pointer;margin-top:8px;}
+.cd-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+.cd-logo{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;}
+.cd-name{font-size:20px;font-weight:800;}
+.cd-ticker{font-size:12px;font-family:'DM Mono',monospace;color:var(--text2);}
+.cd-price{font-size:28px;font-weight:800;font-family:'DM Mono',monospace;margin-bottom:4px;}
+.cd-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+.cd-stat{background:var(--surface);border-radius:12px;padding:12px;}
+.cd-stat-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text2);letter-spacing:0.5px;margin-bottom:4px;}
+.cd-stat-val{font-size:16px;font-weight:700;font-family:'DM Mono',monospace;}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:#07080f;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:700;z-index:999;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.sr-form{background:var(--surface);border-radius:var(--r);padding:20px;margin-bottom:12px;}
+.sr-form-label{font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);letter-spacing:1px;margin-bottom:8px;}
+.sr-input{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:13px 16px;font-size:15px;font-family:'DM Mono',monospace;color:var(--text);outline:none;margin-bottom:14px;}
+.sr-input:focus{border-color:var(--accent);}
+.sr-select{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:13px 16px;font-size:15px;font-family:'DM Mono',monospace;color:var(--text);outline:none;margin-bottom:14px;appearance:none;-webkit-appearance:none;}
+.sr-select option{background:var(--bg2);}
+.addr-display{background:var(--bg2);border:1px dashed var(--border);border-radius:var(--r2);padding:14px;margin-bottom:14px;word-break:break-all;font-size:12px;font-family:'DM Mono',monospace;color:var(--accent2);line-height:1.6;}
+.copy-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:rgba(108,99,255,0.12);border:1px solid rgba(108,99,255,0.3);border-radius:var(--r2);padding:13px;font-size:14px;font-weight:700;color:var(--accent2);cursor:pointer;font-family:'Syne',sans-serif;}
+.copy-btn svg{width:16px;height:16px;stroke:var(--accent2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+.manage-coin-card{background:var(--surface);border-radius:var(--r);padding:16px;margin-bottom:10px;}
+.manage-coin-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.manage-coin-logo{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;flex-shrink:0;}
+.manage-coin-name{font-size:15px;font-weight:700;}
+.manage-coin-ticker{font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);}
+.manage-field-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text2);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px;}
+.manage-input-wrap{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r3);padding:11px 14px;margin-bottom:12px;}
+.manage-input-wrap input{flex:1;background:transparent;border:none;outline:none;font-size:16px;font-family:'DM Mono',monospace;color:var(--text);font-weight:500;}
+.manage-input-wrap .unit{font-size:12px;font-family:'DM Mono',monospace;color:var(--text2);}
+.manage-input-wrap:focus-within{border-color:var(--accent);}
+.save-row{display:flex;gap:8px;align-items:center;}
+.btn-save{flex:1;background:var(--accent);border:none;border-radius:var(--r3);padding:12px;font-size:13px;font-weight:700;font-family:'Syne',sans-serif;color:#fff;cursor:pointer;}
+.btn-save:active{opacity:0.8;}
+.badge-saved{background:rgba(34,211,160,0.15);color:var(--green);border-radius:20px;padding:3px 10px;font-size:10px;font-family:'DM Mono',monospace;display:none;align-items:center;gap:4px;}
+.badge-saved.show{display:flex;}
+.profile-hero{background:var(--surface);border-radius:var(--r);padding:24px;margin-bottom:12px;display:flex;align-items:center;gap:16px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+.stat-card{background:var(--surface);border-radius:var(--r2);padding:14px;text-align:center;}
+.stat-card-val{font-size:17px;font-weight:800;font-family:'DM Mono',monospace;}
+.stat-card-label{font-size:9px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:0.5px;margin-top:3px;text-transform:uppercase;}
+#splash{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 0.4s;}
+#splash.hide{opacity:0;pointer-events:none;}
+.splash-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1s ease infinite;}
+@keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+/* NEXUS logo SVG inline */
+.nexus-logo-svg{display:block;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <svg class="nexus-logo-svg" width="160" height="160" viewBox="0 0 380 380" xmlns="http://www.w3.org/2000/svg">
+    <rect width="380" height="380" fill="#07080f" rx="48"/>
+    <polygon points="190,52 272,97 272,187 190,232 108,187 108,97" fill="none" stroke="#6c63ff" stroke-width="1" opacity="0.25"/>
+    <polygon points="190,68 258,106 258,182 190,220 122,182 122,106" fill="#0d0f1c" stroke="#6c63ff" stroke-width="1.5"/>
+    <polygon points="190,90 242,119 242,177 190,206 138,177 138,119" fill="none" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+    <line x1="152" y1="170" x2="152" y2="126" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+    <line x1="152" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+    <line x1="228" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="190" cy="68" r="4" fill="#a78bfa"/>
+    <circle cx="190" cy="220" r="4" fill="#a78bfa"/>
+    <circle cx="122" cy="106" r="3" fill="#38bdf8" opacity="0.8"/>
+    <circle cx="258" cy="106" r="3" fill="#38bdf8" opacity="0.8"/>
+    <circle cx="122" cy="182" r="3" fill="#38bdf8" opacity="0.8"/>
+    <circle cx="258" cy="182" r="3" fill="#38bdf8" opacity="0.8"/>
+    <ellipse cx="190" cy="144" rx="110" ry="30" fill="none" stroke="#38bdf8" stroke-width="0.6" opacity="0.15" transform="rotate(-20 190 144)"/>
+    <ellipse cx="190" cy="144" rx="110" ry="30" fill="none" stroke="#a78bfa" stroke-width="0.6" opacity="0.15" transform="rotate(20 190 144)"/>
+    <circle cx="302" cy="130" r="3" fill="#38bdf8" opacity="0.6"/>
+    <circle cx="78" cy="158" r="3" fill="#a78bfa" opacity="0.6"/>
+    <text x="190" y="284" text-anchor="middle" font-size="42" font-weight="800" fill="#e8eaf6" font-family="Arial Black, sans-serif" letter-spacing="8">NEXUS</text>
+    <text x="190" y="310" text-anchor="middle" font-size="13" fill="#4a5080" font-family="monospace" letter-spacing="4">CRYPTO WALLET</text>
+    <line x1="140" y1="324" x2="240" y2="324" stroke="#6c63ff" stroke-width="0.8" opacity="0.4"/>
+    <circle cx="140" cy="324" r="2" fill="#6c63ff" opacity="0.6"/>
+    <circle cx="240" cy="324" r="2" fill="#6c63ff" opacity="0.6"/>
+    <circle cx="190" cy="324" r="2" fill="#a78bfa" opacity="0.8"/>
+  </svg>
+  <div class="splash-dot"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- COIN DETAIL SHEET -->
+<div id="sheet-overlay" onclick="closeSheet(event)">
+  <div id="sheet">
+    <div class="sheet-handle"></div>
+    <div id="sheet-content"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- PAGE: HOME -->
+  <div class="page active" id="page-home">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Mon Wallet</div>
+        <div class="page-sub mono">nexus_0x4F2a…9b1C</div>
+      </div>
+      <!-- NEXUS logo mini en haut à droite -->
+      <div style="width:40px;height:40px;cursor:pointer;" onclick="goPage('settings')">
+        <svg viewBox="0 0 380 380" xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+          <rect width="380" height="380" fill="#0d0f1c" rx="80"/>
+          <polygon points="190,68 258,106 258,182 190,220 122,182 122,106" fill="#07080f" stroke="#6c63ff" stroke-width="6"/>
+          <line x1="152" y1="170" x2="152" y2="126" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="152" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="228" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="190" cy="68" r="12" fill="#a78bfa"/>
+          <circle cx="190" cy="220" r="12" fill="#a78bfa"/>
+          <circle cx="122" cy="106" r="9" fill="#38bdf8"/>
+          <circle cx="258" cy="106" r="9" fill="#38bdf8"/>
+          <circle cx="122" cy="182" r="9" fill="#38bdf8"/>
+          <circle cx="258" cy="182" r="9" fill="#38bdf8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="hero-card">
+        <div class="hero-label">VALEUR TOTALE</div>
+        <div class="hero-amount"><span>$</span><span id="total-balance">0</span></div>
+        <div class="hero-change" id="home-change">▲ +2.34% aujourd'hui</div>
+        <div class="hero-actions">
+          <button class="hero-act-btn" onclick="goPage('send')">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>ENVOYER</span>
+          </button>
+          <button class="hero-act-btn" onclick="goPage('receive')">
+            <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+            <span>RECEVOIR</span>
+          </button>
+          <button class="hero-act-btn" onclick="goPage('swap')">
+            <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span>SWAP</span>
+          </button>
+        </div>
+      </div>
+      <div class="section-label">Mes actifs</div>
+      <div id="coin-list"></div>
+      <div class="section-label">Transactions récentes</div>
+      <div id="tx-list-home"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: PORTFOLIO -->
+  <div class="page" id="page-portfolio">
+    <div class="page-header">
+      <div><div class="page-title">Portfolio</div><div class="page-sub mono">Répartition des actifs</div></div>
+    </div>
+    <div class="scroll" style="padding-top:16px;">
+      <div class="donut-wrap">
+        <svg width="110" height="110" viewBox="0 0 110 110" id="donut-svg"></svg>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+      <div class="section-label">Détail par actif</div>
+      <div id="portfolio-detail"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: SEND -->
+  <div class="page" id="page-send">
+    <div class="page-header">
+      <div><div class="page-title">Envoyer</div><div class="page-sub mono">Transfert crypto</div></div>
+    </div>
+    <div class="scroll" style="padding-top:16px;">
+      <div class="sr-form">
+        <div class="sr-form-label">Actif à envoyer</div>
+        <select class="sr-select" id="send-coin"></select>
+        <div class="sr-form-label">Adresse destinataire</div>
+        <input class="sr-input" type="text" placeholder="0x... ou adresse wallet" id="send-addr"/>
+        <div class="sr-form-label">Montant</div>
+        <input class="sr-input" type="number" placeholder="0.00" id="send-amount"/>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <span style="font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;">Disponible : <span id="send-available" style="color:var(--text);">—</span></span>
+          <button onclick="maxSend()" style="background:rgba(108,99,255,0.15);border:none;border-radius:8px;padding:4px 10px;font-size:11px;font-family:'DM Mono',monospace;color:var(--accent2);cursor:pointer;">MAX</button>
+        </div>
+        <div class="sr-form-label">Réseau</div>
+        <select class="sr-select">
+          <option>Ethereum (ERC-20)</option><option>BNB Smart Chain</option><option>Solana</option><option>Polygon</option>
+        </select>
+      </div>
+      <div style="background:var(--surface);border-radius:var(--r);padding:16px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;">Frais estimés</span>
+          <span style="font-size:12px;font-family:'DM Mono',monospace;">~$1.24</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;">Délai estimé</span>
+          <span style="font-size:12px;font-family:'DM Mono',monospace;">~30 sec</span>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doSend()">Confirmer l'envoi</button>
+    </div>
+  </div>
+
+  <!-- PAGE: RECEIVE -->
+  <div class="page" id="page-receive">
+    <div class="page-header">
+      <div><div class="page-title">Recevoir</div><div class="page-sub mono">Partage ton adresse</div></div>
+    </div>
+    <div class="scroll" style="padding-top:16px;">
+      <div class="sr-form">
+        <div class="sr-form-label">Sélectionner l'actif</div>
+        <select class="sr-select" id="recv-coin" onchange="updateRecvAddr()"></select>
+        <div class="sr-form-label">Ton adresse</div>
+        <div class="addr-display" id="recv-addr">0x4F2a8c91bE3d7f05A2C6e8D1b4F9c2E7a3D0b1C9</div>
+        <button class="copy-btn" onclick="copyAddr()">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copier l'adresse
+        </button>
+      </div>
+      <div style="background:var(--surface);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="width:140px;height:140px;background:var(--bg);border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;">
+          <svg width="110" height="110" viewBox="0 0 110 110" id="qr-svg"></svg>
+        </div>
+        <div style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);">QR CODE — Scan pour recevoir</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: SWAP -->
+  <div class="page" id="page-swap">
+    <div class="page-header">
+      <div><div class="page-title">Swap</div><div class="page-sub mono">Échange instantané</div></div>
+    </div>
+    <div class="scroll" style="padding-top:16px;">
+      <div class="sr-form">
+        <div class="sr-form-label">Vous donnez</div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <select class="sr-select" style="flex:1;margin:0;" id="swap-from"></select>
+          <input class="sr-input" style="flex:1;margin:0;" type="number" placeholder="0.00" id="swap-amt" oninput="calcSwap()"/>
+        </div>
+        <div style="text-align:center;margin-bottom:14px;">
+          <button onclick="swapDir()" style="background:var(--surface2);border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="sr-form-label">Vous recevez</div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <select class="sr-select" style="flex:1;margin:0;" id="swap-to"></select>
+          <input class="sr-input" style="flex:1;margin:0;" type="text" placeholder="0.00" id="swap-result" readonly/>
+        </div>
+        <div style="background:var(--bg2);border-radius:var(--r3);padding:12px;font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);margin-bottom:16px;" id="swap-rate-display">Taux : —</div>
+      </div>
+      <button class="btn-primary" onclick="doSwap()">Swapper maintenant</button>
+    </div>
+  </div>
+
+  <!-- PAGE: SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <div><div class="page-title">Réglages</div><div class="page-sub mono">Compte & paramètres</div></div>
+    </div>
+    <div class="scroll" style="padding-top:16px;">
+      <div class="profile-hero">
+        <svg viewBox="0 0 380 380" xmlns="http://www.w3.org/2000/svg" width="56" height="56" style="flex-shrink:0;border-radius:50%;overflow:hidden;">
+          <rect width="380" height="380" fill="#0d0f1c"/>
+          <polygon points="190,68 258,106 258,182 190,220 122,182 122,106" fill="#07080f" stroke="#6c63ff" stroke-width="6"/>
+          <line x1="152" y1="170" x2="152" y2="126" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="152" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="228" y1="126" x2="228" y2="170" stroke="#6c63ff" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="190" cy="68" r="12" fill="#a78bfa"/>
+          <circle cx="190" cy="220" r="12" fill="#a78bfa"/>
+          <circle cx="122" cy="106" r="9" fill="#38bdf8"/>
+          <circle cx="258" cy="106" r="9" fill="#38bdf8"/>
+          <circle cx="122" cy="182" r="9" fill="#38bdf8"/>
+          <circle cx="258" cy="182" r="9" fill="#38bdf8"/>
+        </svg>
+        <div>
+          <div style="font-size:18px;font-weight:800;">Viktor Sakov</div>
+          <div style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);">nexus_0x4F2a…9b1C</div>
+          <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);margin-top:4px;">Membre depuis Jan 2022</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-card-val" id="stats-tx">—</div><div class="stat-card-label">transactions</div></div>
+        <div class="stat-card"><div class="stat-card-val" id="stats-coins">—</div><div class="stat-card-label">actifs</div></div>
+        <div class="stat-card"><div class="stat-card-val">3 ans</div><div class="stat-card-label">ancienneté</div></div>
+      </div>
+      <div class="section-label">Gestion des soldes</div>
+      <div id="manage-list"></div>
+      <div class="section-label" style="margin-top:20px;">Paramètres du compte</div>
+      <div class="settings-section">
+        <div class="settings-row" onclick="toggleFullscreen()" id="row-fullscreen">
+          <div class="settings-row-icon" style="background:rgba(56,189,248,0.12);"><svg viewBox="0 0 24 24" stroke="var(--accent3)"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></div>
+          <span class="settings-row-label">Plein écran</span><span class="settings-row-value" id="fullscreen-status">Désactivé</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-icon" style="background:rgba(108,99,255,0.12);"><svg viewBox="0 0 24 24" stroke="var(--accent2)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <span class="settings-row-label">Sécurité</span><span class="settings-row-value">PIN activé</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-icon" style="background:rgba(56,189,248,0.12);"><svg viewBox="0 0 24 24" stroke="var(--accent3)"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg></div>
+          <span class="settings-row-label">Réseau</span><span class="settings-row-value">Mainnet</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-icon" style="background:rgba(251,191,36,0.12);"><svg viewBox="0 0 24 24" stroke="var(--amber)"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <span class="settings-row-label">Devise</span><span class="settings-row-value">USD</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <div class="section-label">Danger zone</div>
+      <div class="settings-section">
+        <div class="settings-row" onclick="showToast('Phrase secrète masquée','var(--amber)')">
+          <div class="settings-row-icon" style="background:rgba(251,191,36,0.12);"><svg viewBox="0 0 24 24" stroke="var(--amber)"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <span class="settings-row-label">Phrase secrète</span><span class="settings-row-value">Voir</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="settings-row" onclick="showToast('Réinitialisation simulée','var(--red)')">
+          <div class="settings-row-icon" style="background:rgba(248,113,113,0.12);"><svg viewBox="0 0 24 24" stroke="var(--red)"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div>
+          <span class="settings-row-label" style="color:var(--red);">Réinitialiser</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <div style="text-align:center;padding:20px 0 4px;">
+        <svg viewBox="0 0 380 80" xmlns="http://www.w3.org/2000/svg" width="120" height="25" style="display:block;margin:0 auto 8px;">
+          <text x="190" y="55" text-anchor="middle" font-size="48" font-weight="800" fill="#1a1e35" font-family="Arial Black,sans-serif" letter-spacing="8">NEXUS</text>
+          <text x="190" y="55" text-anchor="middle" font-size="48" font-weight="800" fill="#4a5080" font-family="Arial Black,sans-serif" letter-spacing="8">NEXUS</text>
+        </svg>
+        <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);">v2.4.1 · Simulation fiction uniquement</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <button class="nav-btn active" onclick="goPage('home')" id="nav-home">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>ACCUEIL</span>
+    </button>
+    <button class="nav-btn" onclick="goPage('portfolio')" id="nav-portfolio">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>PORTFOLIO</span>
+    </button>
+    <button class="nav-btn" onclick="goPage('send')" id="nav-send">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>ENVOYER</span>
+    </button>
+    <button class="nav-btn" onclick="goPage('receive')" id="nav-receive">
+      <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+      <span>RECEVOIR</span>
+    </button>
+    <button class="nav-btn" onclick="goPage('settings')" id="nav-settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M20 12h-2M4 12H2M17.66 17.66l-1.41-1.41M6.34 17.66l1.41-1.41M12 20v2M12 2v2"/></svg>
+      <span>RÉGLAGES</span>
+    </button>
+  </nav>
+
+</div>
+
+<script>
+const COINS=[
+  {id:'btc',name:'Bitcoin',ticker:'BTC',price:67420,color:'#f7931a',bg:'rgba(247,147,26,0.15)',emoji:'₿',change:2.34,addr:'bc1qxy2kgdygjrsqtzq2n0yrf24jtnxw...1j8c'},
+  {id:'eth',name:'Ethereum',ticker:'ETH',price:3521,color:'#627eea',bg:'rgba(98,126,234,0.15)',emoji:'Ξ',change:-1.12,addr:'0x4F2a8c91bE3d7f05A2C6e8D1b4F9c2E7a3D0b1C9'},
+  {id:'sol',name:'Solana',ticker:'SOL',price:182,color:'#9945ff',bg:'rgba(153,69,255,0.15)',emoji:'◎',change:5.67,addr:'8wH2K9Lm3nP4qR6sT7uV1wX2yZ3aB4cD5eF6gH7i'},
+  {id:'bnb',name:'BNB',ticker:'BNB',price:598,color:'#f3ba2f',bg:'rgba(243,186,47,0.15)',emoji:'⬡',change:0.89,addr:'bnb1xy2z3a4b5c6d7e8f9g0h1i2j3k4l5m6n7o8p9'},
+  {id:'usdt',name:'Tether',ticker:'USDT',price:1,color:'#26a17b',bg:'rgba(38,161,123,0.15)',emoji:'₮',change:0.01,addr:'0xTether4a8c91bE3d7f05A2C6e8D1bK2F9c2E7a3D1'},
+];
+let holdings=JSON.parse(localStorage.getItem('nx_holdings')||'null')||{btc:0.42,eth:3.8,sol:47,bnb:12,usdt:850};
+let txHistory=JSON.parse(localStorage.getItem('nx_txs')||'null')||[
+  {coin:'eth',type:'recv',label:'Reçu de 0x9f2a...',amount:1.2,usd:4225,date:'22 Mai 2025',sign:'+'},
+  {coin:'btc',type:'send',label:'Envoyé à 0x1b3c...',amount:0.05,usd:3371,date:'20 Mai 2025',sign:'-'},
+  {coin:'sol',type:'swap',label:'Swap ETH → SOL',amount:15,usd:2730,date:'18 Mai 2025',sign:'+'},
+  {coin:'usdt',type:'recv',label:'Reçu USDT',amount:500,usd:500,date:'15 Mai 2025',sign:'+'},
+  {coin:'bnb',type:'send',label:'Envoyé BNB',amount:3,usd:1794,date:'12 Mai 2025',sign:'-'},
+];
+function save(){localStorage.setItem('nx_holdings',JSON.stringify(holdings));localStorage.setItem('nx_txs',JSON.stringify(txHistory));}
+function totalUSD(){return COINS.reduce((s,c)=>s+(holdings[c.id]||0)*c.price,0);}
+function fmt(n){if(n>=1000000)return(n/1000000).toFixed(2)+'M';if(n>=1000)return n.toLocaleString('fr-FR',{maximumFractionDigits:2});if(n<0.001)return n.toFixed(8);if(n<1)return n.toFixed(4);return n.toLocaleString('fr-FR',{maximumFractionDigits:2});}
+function fmtUSD(n){return'$'+fmt(n);}
+const pages=['home','portfolio','send','receive','swap','settings'];
+function goPage(id){
+  pages.forEach(p=>{document.getElementById('page-'+p).classList.remove('active');const nb=document.getElementById('nav-'+p);if(nb)nb.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  const nb=document.getElementById('nav-'+id);if(nb)nb.classList.add('active');
+  if(id==='home')renderHome();if(id==='portfolio')renderPortfolio();if(id==='send')renderSend();
+  if(id==='receive')renderReceive();if(id==='swap')renderSwap();if(id==='settings')renderSettings();
+}
+function showToast(msg,color='var(--green)'){
+  const t=document.getElementById('toast');t.textContent=msg;t.style.background=color;
+  t.style.color=color==='var(--green)'?'#07080f':'#fff';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);
+}
+function renderHome(){
+  const tot=totalUSD();document.getElementById('total-balance').textContent=fmt(tot);
+  const cl=document.getElementById('coin-list');cl.innerHTML='';
+  COINS.forEach(c=>{const qty=holdings[c.id]||0;const val=qty*c.price;const chClass=c.change>=0?'up':'dn';const sign=c.change>=0?'▲':'▼';
+    cl.innerHTML+=`<div class="coin-item" onclick="openCoinSheet('${c.id}')"><div class="coin-logo" style="background:${c.bg};color:${c.color};">${c.emoji}</div><div class="coin-info"><div class="coin-name">${c.name}</div><div class="coin-ticker mono">${fmt(qty)} ${c.ticker}</div></div><div class="coin-right"><div class="coin-val">${fmtUSD(val)}</div><div class="coin-change ${chClass}">${sign} ${Math.abs(c.change)}%</div></div></div>`;
+  });
+  const tl=document.getElementById('tx-list-home');tl.innerHTML='';
+  txHistory.slice(0,4).forEach(tx=>{const coin=COINS.find(c=>c.id===tx.coin)||COINS[0];
+    const ic={recv:'rgba(34,211,160,0.15)',send:'rgba(248,113,113,0.15)',swap:'rgba(108,99,255,0.15)'};
+    const is={recv:'var(--green)',send:'var(--red)',swap:'var(--accent2)'};
+    const iv={recv:'<polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/>',send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',swap:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'};
+    tl.innerHTML+=`<div class="tx-item"><div class="tx-icon" style="background:${ic[tx.type]};"><svg viewBox="0 0 24 24" stroke="${is[tx.type]}">${iv[tx.type]}</svg></div><div class="tx-info"><div class="tx-name">${tx.label}</div><div class="tx-date">${tx.date}</div></div><div class="tx-amount" style="color:${tx.sign==='+'?'var(--green)':'var(--text)'};">${tx.sign}${fmt(tx.amount)} ${coin.ticker}</div></div>`;
+  });
+  document.getElementById('stats-tx').textContent=txHistory.length;
+}
+function openCoinSheet(id){
+  const c=COINS.find(x=>x.id===id);const qty=holdings[id]||0;const val=qty*c.price;
+  const chClass=c.change>=0?'up':'dn';const chSign=c.change>=0?'▲':'▼';
+  document.getElementById('sheet-content').innerHTML=`<div class="cd-header"><div class="cd-logo" style="background:${c.bg};color:${c.color};">${c.emoji}</div><div><div class="cd-name">${c.name}</div><div class="cd-ticker mono">${c.ticker}</div></div></div><div class="cd-price mono">$${c.price.toLocaleString()}</div><div class="${chClass}" style="font-size:13px;font-family:'DM Mono',monospace;">${chSign} ${Math.abs(c.change)}% aujourd'hui</div><div class="cd-stats"><div class="cd-stat"><div class="cd-stat-label">Quantité</div><div class="cd-stat-val">${fmt(qty)}</div></div><div class="cd-stat"><div class="cd-stat-label">Valeur USD</div><div class="cd-stat-val">$${fmt(val)}</div></div><div class="cd-stat"><div class="cd-stat-label">Prix achat moy.</div><div class="cd-stat-val">$${fmt(c.price*0.88)}</div></div><div class="cd-stat"><div class="cd-stat-label">P&L</div><div class="cd-stat-val up">+12%</div></div></div><button class="btn-primary" onclick="closeSheet();goPage('send')">Envoyer ${c.ticker}</button><button class="btn-ghost" onclick="closeSheet();goPage('receive')">Recevoir ${c.ticker}</button>`;
+  document.getElementById('sheet-overlay').classList.add('open');
+}
+function closeSheet(e){if(!e||e.target===document.getElementById('sheet-overlay'))document.getElementById('sheet-overlay').classList.remove('open');}
+function renderPortfolio(){
+  const tot=totalUSD();const svg=document.getElementById('donut-svg');const leg=document.getElementById('donut-legend');const pd=document.getElementById('portfolio-detail');
+  const cx=55,cy=55,r=44,ir=28;const colors=['#6c63ff','#38bdf8','#9945ff','#f3ba2f','#26a17b'];
+  let ang=-Math.PI/2;let paths='';let legHTML='';let pdHTML='';
+  COINS.forEach((c,i)=>{const val=(holdings[c.id]||0)*c.price;const pct=tot>0?val/tot:0.2;const slice=pct*2*Math.PI;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang);const x2=cx+r*Math.cos(ang+slice),y2=cy+r*Math.sin(ang+slice);
+    const xi1=cx+ir*Math.cos(ang),yi1=cy+ir*Math.sin(ang);const xi2=cx+ir*Math.cos(ang+slice),yi2=cy+ir*Math.sin(ang+slice);
+    const lg=slice>Math.PI?1:0;
+    paths+=`<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${lg} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L${xi2.toFixed(2)} ${yi2.toFixed(2)} A${ir} ${ir} 0 ${lg} 0 ${xi1.toFixed(2)} ${yi1.toFixed(2)} Z" fill="${colors[i]}" opacity="0.9"/>`;
+    ang+=slice;const p=(pct*100).toFixed(1);
+    legHTML+=`<div class="legend-item"><div class="legend-dot" style="background:${colors[i]};"></div><span style="color:var(--text2);">${c.ticker}</span><span style="font-family:'DM Mono',monospace;margin-left:4px;">${p}%</span></div>`;
+    pdHTML+=`<div class="coin-item"><div class="coin-logo" style="background:${c.bg};color:${c.color};">${c.emoji}</div><div class="coin-info"><div class="coin-name">${c.name}</div><div class="coin-ticker mono">${fmt((holdings[c.id]||0))} ${c.ticker}</div></div><div class="coin-right"><div class="coin-val">${fmtUSD((holdings[c.id]||0)*c.price)}</div><div class="coin-change" style="color:${colors[i]};">${p}%</div></div></div>`;
+  });
+  svg.innerHTML=paths+`<text x="55" y="51" text-anchor="middle" font-size="9" font-family="DM Mono,monospace" fill="var(--text2)">TOTAL</text><text x="55" y="63" text-anchor="middle" font-size="10" font-family="DM Mono,monospace" font-weight="600" fill="var(--text)">$${fmt(tot)}</text>`;
+  leg.innerHTML=legHTML;pd.innerHTML=pdHTML;
+}
+function renderSend(){
+  const sel=document.getElementById('send-coin');sel.innerHTML=COINS.map(c=>`<option value="${c.id}">${c.name} (${c.ticker})</option>`).join('');
+  sel.onchange=updateSendAvail;updateSendAvail();
+}
+function updateSendAvail(){const id=document.getElementById('send-coin').value;const c=COINS.find(x=>x.id===id);document.getElementById('send-available').textContent=`${fmt(holdings[id]||0)} ${c.ticker}`;}
+function maxSend(){document.getElementById('send-amount').value=holdings[document.getElementById('send-coin').value]||0;}
+function doSend(){
+  const id=document.getElementById('send-coin').value;const addr=document.getElementById('send-addr').value.trim();const amt=parseFloat(document.getElementById('send-amount').value)||0;const c=COINS.find(x=>x.id===id);
+  if(!addr){showToast('Adresse requise','var(--red)');return;}if(amt<=0||amt>(holdings[id]||0)){showToast('Montant invalide','var(--red)');return;}
+  holdings[id]=(holdings[id]||0)-amt;txHistory.unshift({coin:id,type:'send',label:`Envoyé à ${addr.slice(0,8)}...`,amount:amt,usd:amt*c.price,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}),sign:'-'});
+  save();document.getElementById('send-addr').value='';document.getElementById('send-amount').value='';showToast(`✓ ${fmt(amt)} ${c.ticker} envoyé !`);updateSendAvail();
+}
+const addrs={btc:'bc1qxy2kgdygjrsqtzq2n0yrf24jtnxw...1j8c',eth:'0x4F2a8c91bE3d7f05A2C6e8D1b4F9c2E7a3D0b1C9',sol:'8wH2K9Lm3nP4qR6sT7uV1wX2yZ3aB4cD5eF6gH7i',bnb:'bnb1xy2z3a4b5c6d7e8f9g0h1i2j3k4l5m6n7o8p9',usdt:'0xTether4a8c91bE3d7f05A2C6e8D1bK2F9c2E7a3D1'};
+function renderReceive(){const sel=document.getElementById('recv-coin');sel.innerHTML=COINS.map(c=>`<option value="${c.id}">${c.name} (${c.ticker})</option>`).join('');updateRecvAddr();drawQR();}
+function updateRecvAddr(){const id=document.getElementById('recv-coin').value;document.getElementById('recv-addr').textContent=addrs[id]||addrs.eth;drawQR();}
+function drawQR(){const s=document.getElementById('qr-svg');if(!s)return;const seed=document.getElementById('recv-coin')?.value?.charCodeAt(0)||100;let cells=[];for(let r=0;r<11;r++)for(let c2=0;c2<11;c2++){const finder=(r<3&&c2<3)||(r<3&&c2>7)||(r>7&&c2<3);const val=finder||((r*13+c2*7+seed)%3===0);cells.push({r,c:c2,v:val});}s.innerHTML=cells.map(({r,c:c2,v})=>v?`<rect x="${c2*9+5}" y="${r*9+5}" width="8" height="8" fill="var(--text)" rx="1"/>`:'').join('')+'<rect x="5" y="5" width="24" height="24" fill="none" stroke="var(--text)" stroke-width="2" rx="2"/><rect x="9" y="9" width="16" height="16" fill="var(--text)" rx="1"/><rect x="75" y="5" width="24" height="24" fill="none" stroke="var(--text)" stroke-width="2" rx="2"/><rect x="79" y="9" width="16" height="16" fill="var(--text)" rx="1"/><rect x="5" y="75" width="24" height="24" fill="none" stroke="var(--text)" stroke-width="2" rx="2"/><rect x="9" y="79" width="16" height="16" fill="var(--text)" rx="1"/>';}
+function copyAddr(){const addr=document.getElementById('recv-addr').textContent;navigator.clipboard?.writeText(addr).catch(()=>{});showToast('Adresse copiée !');}
+function renderSwap(){const sf=document.getElementById('swap-from');const st=document.getElementById('swap-to');sf.innerHTML=COINS.map(c=>`<option value="${c.id}">${c.ticker}</option>`).join('');st.innerHTML=COINS.map((c,i)=>`<option value="${c.id}" ${i===1?'selected':''}>${c.ticker}</option>`).join('');sf.onchange=calcSwap;st.onchange=calcSwap;calcSwap();}
+function calcSwap(){const from=COINS.find(c=>c.id===document.getElementById('swap-from').value);const to=COINS.find(c=>c.id===document.getElementById('swap-to').value);const amt=parseFloat(document.getElementById('swap-amt').value)||0;const rate=from.price/to.price;document.getElementById('swap-result').value=amt>0?(amt*rate*0.997).toFixed(6):'';document.getElementById('swap-rate-display').textContent=`1 ${from.ticker} = ${rate.toFixed(6)} ${to.ticker}  ·  Frais: 0.3%`;}
+function swapDir(){const sf=document.getElementById('swap-from');const st=document.getElementById('swap-to');[sf.value,st.value]=[st.value,sf.value];calcSwap();}
+function doSwap(){const fid=document.getElementById('swap-from').value;const tid=document.getElementById('swap-to').value;if(fid===tid){showToast('Choisir 2 actifs différents','var(--red)');return;}const from=COINS.find(c=>c.id===fid);const to=COINS.find(c=>c.id===tid);const amt=parseFloat(document.getElementById('swap-amt').value)||0;if(amt<=0||amt>(holdings[fid]||0)){showToast('Montant invalide','var(--red)');return;}const rate=from.price/to.price;const res=amt*rate*0.997;holdings[fid]=(holdings[fid]||0)-amt;holdings[tid]=(holdings[tid]||0)+res;txHistory.unshift({coin:tid,type:'swap',label:`Swap ${from.ticker} → ${to.ticker}`,amount:res,usd:res*to.price,date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}),sign:'+'});save();document.getElementById('swap-amt').value='';document.getElementById('swap-result').value='';showToast('✓ Swap effectué !');}
+function toggleFullscreen(){
+  const el=document.documentElement;
+  const isFs=!!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement);
+  if(!isFs){const req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen;if(req)req.call(el).catch(()=>showToast('Plein écran non disponible','var(--red)'));}
+  else{const ex=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen;if(ex)ex.call(document);}
+}
+function updateFullscreenStatus(){
+  const isFs=!!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement);
+  const el=document.getElementById('fullscreen-status');if(el)el.textContent=isFs?'Activé':'Désactivé';
+  if(el)el.style.color=isFs?'var(--green)':'';
+}
+document.addEventListener('fullscreenchange',updateFullscreenStatus);
+document.addEventListener('webkitfullscreenchange',updateFullscreenStatus);
+document.addEventListener('mozfullscreenchange',updateFullscreenStatus);
+function renderSettings(){document.getElementById('stats-tx').textContent=txHistory.length;document.getElementById('stats-coins').textContent=COINS.length;updateFullscreenStatus();renderManage();}
+function renderManage(){const ml=document.getElementById('manage-list');ml.innerHTML='';COINS.forEach(c=>{const qty=holdings[c.id]||0;const usdVal=qty*c.price;ml.innerHTML+=`<div class="manage-coin-card"><div class="manage-coin-top"><div class="manage-coin-logo" style="background:${c.bg};color:${c.color};">${c.emoji}</div><div><div class="manage-coin-name">${c.name}</div><div class="manage-coin-ticker mono">${c.ticker} · ~$${fmt(usdVal)}</div></div></div><div class="manage-field-label">Quantité détenue</div><div class="manage-input-wrap"><input type="number" id="inp-${c.id}" value="${qty}" min="0" step="any" placeholder="0"/><span class="unit">${c.ticker}</span></div><div class="save-row"><button class="btn-save" onclick="saveHolding('${c.id}')">Enregistrer</button><div class="badge-saved" id="saved-${c.id}">✓ Sauvé</div></div></div>`;});}
+function saveHolding(id){const val=parseFloat(document.getElementById('inp-'+id).value)||0;holdings[id]=val;save();const badge=document.getElementById('saved-'+id);badge.classList.add('show');setTimeout(()=>badge.classList.remove('show'),1800);renderSettings();showToast(`${COINS.find(c=>c.id===id).ticker} mis à jour`);}
+setTimeout(()=>{document.getElementById('splash').classList.add('hide');setTimeout(()=>{document.getElementById('splash').style.display='none';},400);renderHome();renderReceive();},2000);
+</script>
+</body>
+</html>
